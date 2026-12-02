@@ -7,52 +7,64 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## About Laravel
+## Paso 1: Creación de Biblioteca
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Dentro de la terminal, en /var/www/html/laraveles/ introducimos composer create-project laravel/laravel biblioteca para crear la carpeta biblioteca y nos metemos con cd biblioteca.
+- Nos conectamos a MySQL (sudo mysql) y creamos la base de datos y usuario:<br>
+    CREATE DATABASE biblioteca CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;<br>
+    CREATE USER 'biblioteca_user'@'localhost' IDENTIFIED BY 'TuPasswordSegura123!';<br>
+    GRANT ALL PRIVILEGES ON biblioteca.* TO 'biblioteca_user'@'localhost';<br>
+    FLUSH PRIVILEGES;<br>
+    EXIT;<br>
+    Y se edita .env con los nuevos datos (DB_CONNECTION, DB_DATABASE, DB_USERNAME, DB_PASSWORD) y el idioma español (APP_LOCALE, 
+APP_FALLBACK_LOCALE).
+- Instalamos laravel/ui (composer require laravel/ui) y generamos el andamiaje de autenticación con Bootstrap (php artisan ui bootstrap --auth), además de compilar assets de Bootstrap (npm install && npm run build).
+- Nos ponemos permisos (sudo chown -R www-data:www-data /var/www/html/laraveles/biblioteca, sudo chmod -R 775 /var/www/html/laraveles/biblioteca/storage /var/www/html/laraveles/biblioteca/bootstrap/cache).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Con esto ya está la base lista para la página de biblioteca.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Ajustar Usuarios
 
-## Learning Laravel
+- Añadimos role a la migración de users ($table->string('role', 20)->default('lector');) y a $fillable en User (#[Fillable(['name', 'email', 'password', 'role'])]).
+- Creamos AdminUserSeeder (php artisan make:seeder AdminUserSeeder) y lo llamamos dentro de run() en DatabaseSeeder ($this->call(AdminUserSeeder::class);).
+- Desactivamos registro, recuperación de contraseña y verificación de Auth::routes('register' => false, 'reset' => false, 'verify' => false) en Web.
+- Cambiamos el $redirectTo='/home' a admin en HomeController.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Ajustar Modelos
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Creamos Autor (php artisan make:model Autor -mcr) y Libro (php artisan make:model Libro -mcr).
+- Abrimos sus migraciones y les damos campos y reestricciones (id, nombre, apellidos, título, isbn, anio_publicacion, etc).
+- Relacionamos los modelos (hasMany(Libro::class) || belongsTo(Autor::class, 'autor_id') ) y configuramos sus $fillable.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Ajustar Middleware
 
-## Agentic Development
+- Creamos el middleware (php artisan make:middleware AdminMiddleware).
+- Registramos el alias admin en App ($middleware->alias([ 'admin' => \App\Http\Middleware\AdminMiddleware::class ]);).
+- Probamos el usuario administrador (php artisan migrate:fresh --seed).
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Ajustar Controladores
 
-```bash
-composer require laravel/boost --dev
+- Se crean controllers que faltaban (php artisan make:controller MainController, php artisan make:controller HomeController, php artisan make:controller AdminController).
+- Configuramos tanto Web como los 5 controladores.
 
-php artisan boost:install
-```
+## Ajustar Blades
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Se establece la siguiente estructura en views:<br>
+resources/<br>
+└── views/<br>
+    ├── partials/<br>
+    │   └── alerts.blade.php<br>
+    ├── layouts/<br>
+    │   └── app.blade.php<br>
+    ├── admin/<br>
+    │   └── index.blade.php<br>
+    ├── autor/<br>
+    │   ├── index.blade.php<br>
+    │   └── create.blade.php<br>
+    ├── libro/<br>
+    │   ├── index.blade.php<br>
+    │   └── create.blade.php<br>
+    ├── main/<br>
+    │   └── index.blade.php<br>
+    └── index.blade.php<br>
+- Se configuran todos estos sitios, cada uno con una función para la página web.
