@@ -7,7 +7,7 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## Paso 1: Creación de Biblioteca
+## Creación de Biblioteca
 
 - Dentro de la terminal, en /var/www/html/laraveles/ introducimos composer create-project laravel/laravel biblioteca para crear la carpeta biblioteca y nos metemos con cd biblioteca.
 - Nos conectamos a MySQL (sudo mysql) y creamos la base de datos y usuario:<br>
